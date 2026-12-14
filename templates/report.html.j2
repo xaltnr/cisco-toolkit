@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cisco Config Toolkit — Denetim Raporu</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 1200px; padding: 0 1rem; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0 2rem; }
+    th, td { border: 1px solid #bbb; padding: .6rem; text-align: left; vertical-align: top; }
+    th { background: #eee; }
+    tr.passed { background: #d9f2df; }
+    tr.failed { background: #ffe0e0; }
+    tr.unknown { background: #fff2cc; }
+    code { white-space: pre-wrap; }
+    .summary { color: #333; }
+  </style>
+</head>
+<body>
+  <h1>Cisco Yapılandırma Denetim Raporu</h1>
+  {% for device in devices %}
+    <h2>{{ device.hostname }} — Skor: {{ device.score }}/100</h2>
+    <p class="summary">
+      Geçti: {{ device.counts.passed }} |
+      Kaldı: {{ device.counts.failed }} |
+      Doğrulanamadı: {{ device.counts.unknown }}
+    </p>
+    <table>
+      <thead>
+        <tr><th>Durum</th><th>Kural</th><th>Önem</th><th>Bulgu</th><th>Düzeltme</th></tr>
+      </thead>
+      <tbody>
+      {% for finding in device.findings %}
+        <tr class="{{ finding.status }}">
+          <td>{{ finding.status_label }}</td>
+          <td>{{ finding.name }}</td>
+          <td>{{ finding.severity }}</td>
+          <td>{{ finding.message }}</td>
+          <td><code>{{ finding.remediation }}</code></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  {% endfor %}
+</body>
+</html>

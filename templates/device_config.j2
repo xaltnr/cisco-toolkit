@@ -1,0 +1,33 @@
+hostname {{ device.hostname }}
+enable password {{ device.enable_password }}
+{% for vlan in device.get("vlans", []) %}
+vlan {{ vlan.id }}
+ name {{ vlan.name }}
+{% endfor %}
+{% for interface in device.interfaces %}
+interface {{ interface.name }}
+{% if interface.role == "access" %}
+ switchport mode access
+ switchport access vlan {{ interface.vlan }}
+{% elif interface.role == "trunk" %}
+ switchport mode trunk
+{% elif interface.role == "routed" %}
+{% if interface.get("ip") %} ip address {{ interface.ip }} {{ interface.mask }}
+{% endif %}{% elif interface.role == "subinterface" %}
+ encapsulation dot1Q {{ interface.encapsulation }}
+ ip address {{ interface.ip }} {{ interface.mask }}
+{% endif %}{% if interface.role != "subinterface" %}
+ no shutdown
+{% endif %}{% endfor %}
+{% if device.role == "router" and device.get("ospf") %}
+router ospf {{ device.ospf.process_id }}
+{% for network in device.ospf.networks %}
+ network {{ network.network }} {{ network.wildcard }} area {{ network.area }}
+{% endfor %}{% endif %}
+line console 0
+ password {{ device.line_password }}
+ login
+line vty 0 4
+ password {{ device.line_password }}
+ login
+ transport input telnet

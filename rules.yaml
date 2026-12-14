@@ -1,0 +1,48 @@
+rules:
+  - id: enable-secret
+    name: Enable secret tanımlı
+    scope: global
+    check: regex
+    pattern: '^\s*enable secret(?:\s|$)'
+    severity: Kritik
+    remediation: 'enable secret <GÜÇLÜ_PAROLA>'
+
+  - id: password-encryption
+    name: Parola şifreleme servisi etkin
+    scope: global
+    check: regex
+    pattern: '^\s*service password-encryption\s*$'
+    severity: Orta
+    remediation: 'service password-encryption'
+
+  - id: vty-ssh
+    name: VTY hatları yalnızca SSH kabul ediyor
+    scope: vty
+    check: vty_ssh
+    pattern: '^\s*transport input ssh\s*$'
+    severity: Kritik
+    remediation: 'line vty 0 4 ardından transport input ssh'
+
+  - id: banner-motd
+    name: MOTD banner tanımlı
+    scope: global
+    check: regex
+    pattern: '^\s*banner motd\b'
+    severity: Düşük
+    remediation: 'banner motd # Yetkisiz erişim yasaktır #'
+
+  - id: domain-name
+    name: IP domain-name tanımlı
+    scope: global
+    check: regex
+    pattern: '^\s*ip domain-name\s+\S+'
+    severity: Orta
+    remediation: 'ip domain-name lab.example'
+
+  - id: rsa-key
+    name: RSA anahtarı mevcut (harici CLI kanıtı gerekli)
+    scope: external
+    check: external_evidence
+    pattern: 'show crypto key mypubkey rsa'
+    severity: Orta
+    remediation: 'Önce ip domain-name tanımlayın; sonra crypto key generate rsa'

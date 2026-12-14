@@ -1,0 +1,143 @@
+# Bu örnek ayarlar bilerek güvensizdir ve yalnızca Packet Tracer laboratuvarında kullanılmalıdır.
+devices:
+  - hostname: R1
+    role: router
+    enable_password: lab123
+    line_password: lab123
+    interfaces:
+      - name: GigabitEthernet0/0
+        used: true
+        role: physical
+      - name: GigabitEthernet0/0.10
+        used: true
+        role: subinterface
+        encapsulation: 10
+        ip: 192.168.10.1
+        mask: 255.255.255.0
+      - name: GigabitEthernet0/1
+        used: true
+        role: routed
+        ip: 10.0.12.1
+        mask: 255.255.255.252
+      - name: GigabitEthernet0/2
+        used: false
+        role: routed
+    ospf:
+      process_id: 1
+      networks:
+        - network: 192.168.10.0
+          wildcard: 0.0.0.255
+          area: 0
+        - network: 10.0.12.0
+          wildcard: 0.0.0.3
+          area: 0
+
+  - hostname: R2
+    role: router
+    enable_password: lab123
+    line_password: lab123
+    interfaces:
+      - name: GigabitEthernet0/0
+        used: true
+        role: physical
+      - name: GigabitEthernet0/0.20
+        used: true
+        role: subinterface
+        encapsulation: 20
+        ip: 192.168.20.1
+        mask: 255.255.255.0
+      - name: GigabitEthernet0/1
+        used: true
+        role: routed
+        ip: 10.0.12.2
+        mask: 255.255.255.252
+      - name: GigabitEthernet0/2
+        used: false
+        role: routed
+    ospf:
+      process_id: 1
+      networks:
+        - network: 192.168.20.0
+          wildcard: 0.0.0.255
+          area: 0
+        - network: 10.0.12.0
+          wildcard: 0.0.0.3
+          area: 0
+
+  - hostname: SW1
+    role: switch
+    enable_password: lab123
+    line_password: lab123
+    vlans:
+      - id: 10
+        name: USERS_10
+    interfaces:
+      - name: FastEthernet0/1
+        used: true
+        role: access
+        vlan: 10
+      - name: FastEthernet0/2
+        used: true
+        role: access
+        vlan: 10
+      - name: GigabitEthernet0/1
+        used: true
+        role: trunk
+      - name: FastEthernet0/3
+        used: false
+        role: access
+        vlan: 10
+      - name: FastEthernet0/4
+        used: false
+        role: access
+        vlan: 10
+
+  - hostname: SW2
+    role: switch
+    enable_password: lab123
+    line_password: lab123
+    vlans:
+      - id: 20
+        name: USERS_20
+    interfaces:
+      - name: FastEthernet0/1
+        used: true
+        role: access
+        vlan: 20
+      - name: FastEthernet0/2
+        used: true
+        role: access
+        vlan: 20
+      - name: GigabitEthernet0/1
+        used: true
+        role: trunk
+      - name: FastEthernet0/3
+        used: false
+        role: access
+        vlan: 20
+      - name: FastEthernet0/4
+        used: false
+        role: access
+        vlan: 20
+
+links:
+  - a:
+      device: R1
+      interface: GigabitEthernet0/1
+    b:
+      device: R2
+      interface: GigabitEthernet0/1
+  - a:
+      device: R1
+      interface: GigabitEthernet0/0.10
+    b:
+      device: SW1
+      interface: GigabitEthernet0/1
+    check_subnet: false
+  - a:
+      device: R2
+      interface: GigabitEthernet0/0.20
+    b:
+      device: SW2
+      interface: GigabitEthernet0/1
+    check_subnet: false
