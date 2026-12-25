@@ -1,125 +1,98 @@
-# Cisco Config Toolkit
+# Cisco Ping Teşhis Aracı
 
-Cisco Packet Tracer'dan alınan `show running-config` metinlerini denetleyen ve
-`devices.yaml` envanterinden Packet Tracer'a yapıştırılabilir başlangıç
-komutları üreten bir Python eğitim projesi.
+Packet Tracer'daki başarısız ping testlerini, kullanıcının sağladığı ping
+çıktısı ve router/switch CLI `show` çıktılarından hareketle inceleyen Windows
+masaüstü uygulaması.
 
-## Gereksinimler
+Uygulama Packet Tracer'a bağlanmaz, cihazlarda komut çalıştırmaz ve `.pkt`
+dosyasını çözümlemez. Yapılandırma/topoloji hakkında yalnızca uygulamaya
+verilen CLI kanıtlarına dayanır. Önerilen komutları uygulamadan önce Packet
+Tracer topolojinle doğrula.
 
-- Python 3.10 veya üzeri
-- Cisco Packet Tracer
-- VS Code (isteğe bağlı)
+## Kullanım
 
-GNS3, sanal makine, SSH bağlantısı veya gerçek cihaz gerekmez. Araç config
-dosyalarını yerel olarak okur; cihazlara bağlanmaz.
+Masaüstü kısayolu **Cisco Config Toolkit** üzerinden başlat. Kaynak alanına
+ping'i başlatan router adını ya da PC'nin IPv4 adresini, hedef alanına ping
+atılan cihazın IPv4 adresini gir. Ping komutu ve sonucunu metin kutusuna
+yapıştır.
 
-## Kurulum
+Her ilgili router/switch için aşağıdaki çıktıları alıp uygulamaya ekle:
 
-PowerShell'de proje klasörüne geçip bağımlılıkları kur:
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
+```text
+show ip interface brief
+show ip route
+show ip ospf neighbor
 ```
 
-## Komutlar
+Komut uygulanabilir değilse (ör. OSPF kullanmıyorsan) o çıktıyı eklemen
+gerekmez. CLI çıktısını uygulamanın metin alanına yapıştırıp cihaz adını ve
+komutu seçerek **Çıktıyı ekle** düğmesine basabilir veya etiketli metin
+dosyalarını yükleyebilirsin. Aynı cihaz/komut için yeni çıktı eklersen eskisi
+yerine geçer.
 
-YAML'dan cihaz komutlarını üret:
+Metin dosyası biçimi:
 
-```powershell
-python main.py generate
+```text
+# DEVICE: R1
+# COMMAND: show ip route
+C    10.0.12.0/30 is directly connected, GigabitEthernet0/1
+O    192.168.20.0/24 [110/2] via 10.0.12.2, 00:00:12, GigabitEthernet0/1
 ```
 
-Üretilen dosyaları `generated/` klasöründe bul. Komutları Packet Tracer'da
-uyguladıktan sonra her cihazda `show running-config` çalıştır; çıktıyı
-`configs/R1.txt`, `configs/R2.txt`, `configs/SW1.txt` ve `configs/SW2.txt`
-olarak kaydet.
+Dosyayı `R1__show_ip_route.txt` olarak adlandırmak da metadata başlıkları
+yerine kullanılabilir. Tam `show running-config` çıktısı `R1.txt` gibi bir
+dosyadan da okunabilir; ancak cihaz adı `Router`/`Switch` olarak kalmışsa
+dosya adı cihazı belirler.
 
-Tüm config dosyalarını denetle ve HTML/JSON raporu üret:
+Ardından **Teşhis Et** düğmesine bas. Bulguyu seçince kanıt/açıklama ve
+denenebilecek komutlar görünür. Packet Tracer'da düzeltme yaptıktan sonra
+güncel CLI çıktısını ekleyip yeniden teşhis et; önceki sonuca göre bulgunun
+durumu değişir.
+
+## Teşhis kapsamı
+
+- Cisco ping `Success rate`, `!!!!!`, timeout/unreachable ve Windows ping
+  kayıp oranı satırlarını değerlendirir.
+- `show ip route` çıktısını IPv4 hedefi için en uzun prefix eşleşmesiyle
+  inceler; rota yoksa, komşu cihaz çıktısında hedef ağ ve ortak next-hop
+  subnet'i bulunabilirse aday statik rota komutu gösterir.
+- `show ip interface brief` içinde up/up olmayan arayüzleri işaretler ve
+  administratively down arayüzler için `no shutdown` önerir.
+- `show ip ospf neighbor` çıktısında FULL olmayan komşuları işaretler ve
+  incelenmesi gereken OSPF komutlarını listeler.
+- CLI kanıtı eksikse eksik `show` komutlarını ister; yetersiz kanıtı kesin
+  hata gibi sunmamaya çalışır.
+
+Statik rota bir öneridir; next-hop, yönlendirme tasarımı ve dönüş yolu
+doğrulanmadan uygulama. Sadece ping sonucu, yapılandırma hatasının kesin
+nedenini belirlemeye yetmez. ACL, VLAN, PC varsayılan ağ geçidi, uzak cihazın
+dönüş rotası ve fiziksel bağlantı gibi ek kontroller gerekebilir.
+
+## CLI çıktısını dosyaya kaydetme
+
+Packet Tracer cihazında **CLI** sekmesine geç. `--More--` görürsen Space ile
+çıktının sonuna ilerle. `show ip route`, `show ip interface brief` veya
+`show ip ospf neighbor` komutunu çalıştır; komut satırıyla birlikte çıktıyı
+kopyala, Not Defteri'ne yapıştır ve `.txt` olarak kaydet. Çıktıda parolalar
+bulunuyorsa paylaşmadan önce temizle.
+
+## Windows EXE oluşturma
+
+Python 3.10+ ve VS Code PowerShell terminaliyle:
 
 ```powershell
-python main.py audit --label before
+python -m pip install -r requirements-build.txt
+.\build_windows.ps1
+.\install_windows.ps1
 ```
 
-Düzeltmeleri Packet Tracer'da uygulayıp yeni çıktıları `configs/` içine
-kaydet, sonra:
-
-```powershell
-python main.py audit --label after
-python main.py compare before after
-```
-
-HTML ve JSON raporları `reports/` klasörüne yazılır. Terminal çıktısında her
-kontrol `[GEÇTİ]`, `[KALDI]` veya `[DOĞRULANAMADI]` olarak gösterilir.
-
-## Packet Tracer topolojisi
-
-`devices.yaml`, iki router (R1/R2), iki 2960 switch (SW1/SW2) ve dört PC
-için örnek yapılandırma üretir:
-
-- SW1 VLAN 10, SW2 VLAN 20 kullanır.
-- Her switch'e ikişer PC access portlarından bağlanır.
-- Router-switch bağlantıları trunk; router'larda 802.1Q alt arayüzleri vardır.
-- Router'lar arasındaki `10.0.12.0/30` bağlantısı üzerinde OSPF çalışır.
-- Uç LAN'lar `192.168.10.0/24` ve `192.168.20.0/24` ağlarıdır.
-
-Örnek PC adresleri:
-
-| PC | VLAN | IP / Maske | Varsayılan ağ geçidi |
-|---|---:|---|---|
-| PC1 | 10 | 192.168.10.11 / 255.255.255.0 | 192.168.10.1 |
-| PC2 | 10 | 192.168.10.12 / 255.255.255.0 | 192.168.10.1 |
-| PC3 | 20 | 192.168.20.11 / 255.255.255.0 | 192.168.20.1 |
-| PC4 | 20 | 192.168.20.12 / 255.255.255.0 | 192.168.20.1 |
-
-`devices.yaml` içindeki arayüz adları Packet Tracer'da seçtiğin router/switch
-modelleriyle aynı olmalı. Bazı modeller farklı arayüz adları gösterebilir.
-
-## Denetimler ve kapsam
-
-- `rules.yaml` içindeki enable secret, password encryption, VTY SSH, MOTD
-  banner ve domain-name kuralları
-- Varsayılan hostname kontrolü
-- Envanterde kullanılmıyor işaretli arayüzlerde `shutdown` kontrolü
-- Kullanılan switch access portlarında port-security kontrolü
-- Birden fazla cihaz config'inde yinelenen IPv4 adresleri
-- Router arayüz IP'lerinin OSPF `network`/wildcard komutlarıyla eşleşmesi
-- `devices.yaml` içindeki bağlantı uçlarının aynı subnet'te olması
-- Cihaz başına özet skor ve düzeltme komutlu HTML raporu
-
-Kullanılmayan portları belirlemek için envanterdeki `used` değerleri gerekir.
-Fiziksel bağlantılar ve OSPF beklenen kapsamı da `devices.yaml` içindeki
-envanter ve `links` verisiyle tarif edilir. RSA anahtarı çoğunlukla
-`show running-config` çıktısında görünmediğinden, bu kontrol kesin sonuç
-uydurmak yerine `DOĞRULANAMADI` verir. Packet Tracer'da
-`show crypto key mypubkey rsa` komutuyla ayrıca doğrula.
-
-## Bilerek güvensiz laboratuvar ayarları
-
-Başlangıç config'i eğitim amacıyla bilerek aşağıdaki zayıflıkları içerir:
-Telnet açık, `enable secret` yok, örnek parolalar düz metin, banner yok,
-password-encryption etkin değil, port-security yok ve envanterdeki
-kullanılmayan switch portları kapatılmıyor. Bunları yalnızca izole Packet
-Tracer laboratuvarında kullan. Gerçek ağlarda veya gerçek parolalarla
-kullanma.
-
-`service password-encryption` IOS parolaları güçlü biçimde korumaz; bu araç
-komutun varlığını denetler, güvenli parola saklaması sunduğunu iddia etmez.
+Üretilen EXE `dist\CiscoConfigToolkit.exe` konumuna gelir; kurulum betiği
+`%LOCALAPPDATA%\Programs\CiscoConfigToolkit` içine kopyalar ve masaüstü
+kısayolu oluşturur. PyInstaller derlemesi Python içermeyen tek EXE üretir.
+İmzalanmamış EXE'lerde Windows SmartScreen uyarısı çıkabilir.
 
 ## Testler
 
 ```powershell
 python -m unittest discover -s tests -v
-```
-
-## GitHub portföyüne hazırlık
-
-İlk doğrulanmış sürümden sonra GitHub deposuna yükle ve sürüm etiketi oluştur:
-
-```powershell
-git init
-git add .
-git commit -m "Build Cisco config toolkit"
-git tag -a v1.0 -m "Cisco Config Toolkit v1.0"
 ```
